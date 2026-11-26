@@ -186,6 +186,16 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
   font-size:.8em;padding:.25em .9em;text-decoration:none;border-color:rgba(169,184,238,.45);color:var(--white)}
 .btn.yt .tri{color:var(--red)}
 .btn.yt.wait{pointer-events:none;opacity:.6}
+/* pocopal link for parents (result screen): plain small text under the YouTube link, quieter than it (no border, no fill);
+   44px tall in px like .btn.yt so fitScreen never shrinks the touch area */
+.ppl{display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;
+  max-width:100%;padding:.2em .6em;font-size:max(10px, .68em);line-height:1.4;color:var(--muted);text-decoration:none}
+.ppl .ph{color:var(--white)}
+/* on a short phone fitScreen shrinks the whole result screen; keep the YouTube label readable and a step above the pocopal text */
+#ytOver{font-size:max(11px, .8em)}
+.ppl .pt{text-decoration:underline;text-underline-offset:.2em}
+.ppl:focus-visible{outline:.15em solid var(--white);outline-offset:.1em}
+.ppl.wait{pointer-events:none;opacity:.6}
 @keyframes pulse{50%{transform:scale(1.05)}}
 
 /* ---------- HUD ---------- */
@@ -422,6 +432,7 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
       </div>
       <p id="shareText" class="share" hidden></p>
       <a id="ytOver" class="btn yt" data-place="result" href="https://www.youtube.com/@The_PixelScience?sub_confirmation=1" target="_blank" rel="noopener"><span class="tri" aria-hidden="true">&#x25B6;&#xFE0E;</span>この続きは動画で</a>
+      <a id="ppOver" class="ppl" href="https://pocopal.net/?utm_source=pixelscience_games&amp;utm_medium=referral&amp;utm_campaign=result" target="_blank" rel="noopener"><span class="ph">おうちの方へ</span><span class="pt">子どもの「なぜ？」を親どうしで聞き合える pocopal</span></a>
     </section>
 
     <section id="dex" class="screen" hidden>
@@ -2255,8 +2266,9 @@ function showOver(){
   box.append(p);
   $('#shareText').hidden = true;
   $('#shareBtn').textContent = '結果を共有';
+  $('#over').scrollTop = 0;   // a scrolled-down result (after copying) must not carry over to the next one
   // a finger still tapping the game must not open YouTube: the channel link wakes up 0.8 s after the result appears
-  const yt = $('#ytOver'); yt.classList.add('wait'); clearTimeout(yt._t); yt._t = setTimeout(() => yt.classList.remove('wait'), 800);
+  ['#ytOver','#ppOver'].forEach(sel => { const a = $(sel); a.classList.add('wait'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('wait'), 800); });
   show('over');
 }
 
@@ -2380,6 +2392,11 @@ $('#dexBack').addEventListener('click', () => { sfx.click(); mode='home'; refres
   const place = e.currentTarget.dataset.place;
   track('channel_click', place==='result' && GAME ? {place, game_id:GAME.id} : {place});
 }));
+// pocopal (a parents' Q&A site PixelScience helps with) from the result screen: same 0.8 s wait as the YouTube link
+$('#ppOver').addEventListener('click', e => {
+  if (e.currentTarget.classList.contains('wait')){ e.preventDefault(); return; }
+  track('pocopal_click', GAME ? {place:'result', game_id:GAME.id} : {place:'result'});
+});
 $('#muteBtn').addEventListener('click', () => { SAVE.mute = !SAVE.mute; persist(); audioOn(); refreshHome(); sfx.click(); });
 function pauseGame(){
   if (!playing()) return;
@@ -2413,7 +2430,12 @@ $('#shareBtn').addEventListener('click', async () => {
     } catch(e){ if (e && e.name === 'AbortError') return; }   // closed the sheet: nothing to do
   }
   const full = `${text}\n${SHARE_URL}`;
-  out.textContent = full; out.hidden = false; fitScreen($('#over'));
+  out.textContent = full; out.hidden = false;
+  const ov = $('#over'); fitScreen(ov);
+  // the copy text can make the longest result too tall even at the smallest size: the screen then scrolls (pan-y),
+  // and we bring the text and the links under it into view so every button stays within reach
+  if (ov.scrollHeight > ov.clientHeight + 1)
+    ov.scrollTo({top: ov.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   try { await navigator.clipboard.writeText(full); done('コピーしました'); track('share', {game_id:GAME.id, method:'copy'}); }
   catch(e){ done('下の文を長押しでコピー'); }
 });
