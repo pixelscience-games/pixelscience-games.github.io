@@ -80,6 +80,13 @@ table('端末', await report({ dimensions: [{name:'deviceCategory'},{name:'opera
   ['端末','OS','ユーザー']);
 table('イベント', await report({ dimensions: [{name:'eventName'}], metrics: [{name:'eventCount'},{name:'totalUsers'}], orderBys: [{metric:{metricName:'eventCount'},desc:true}] }),
   ['イベント','回数','人数']);
+// where people came from x what they did: did visitors from pocopal / Instagram / YouTube start a game or press the links on the result screen?
+const FUNNEL = ['session_start','game_start','game_over','share','channel_click','pocopal_click'];
+table('参照元 × イベント（来た人が何をしたか）', await report({ dimensions: [{name:'sessionSource'},{name:'sessionMedium'},{name:'eventName'}], metrics: [{name:'eventCount'},{name:'totalUsers'}],
+  dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: FUNNEL } } },
+  orderBys: [{dimension:{dimensionName:'sessionSource'}},{dimension:{dimensionName:'eventName'}}] }),
+  ['参照元','メディア','イベント','回数','人数']);
+console.log('  ※ session_start＝来た、game_start＝遊び始めた、channel_click＝YouTube のリンク、pocopal_click＝pocopal のリンク（どちらも結果画面）');
 // the following need the custom dimensions (event scope: game_id, difficulty, reason, hidden_id; user scope: display_mode)
 table('ゲーム別・難易度別の開始回数', await report({ dimensions: [{name:'customEvent:game_id'},{name:'customEvent:difficulty'}], metrics: [{name:'eventCount'},{name:'totalUsers'}], ...evFilter('game_start'), orderBys: [{metric:{metricName:'eventCount'},desc:true}] }),
   ['ゲーム','難易度','回数','人数'], true);
