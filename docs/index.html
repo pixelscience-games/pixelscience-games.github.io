@@ -229,6 +229,9 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
   border-radius:.6em;padding:.55em .75em;text-align:left;pointer-events:none;
   transform:translateY(-16em);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
 .fact.show{transform:none}
+/* 今日のくらべっこ (7 s a question): the banner comes up from the bottom so the question and the pause button stay visible */
+.fact.low{top:auto;bottom:.7em;transform:translateY(16em)}
+.fact.low.show{transform:none}
 .fact .fimg{float:right;height:auto;margin:0 0 .2em .6em;image-rendering:pixelated}
 #toast{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;font-size:1.4em;color:var(--yellow);
   text-shadow:.08em 0 0 var(--ink),-.08em 0 0 var(--ink),0 .08em 0 var(--ink),0 -.08em 0 var(--ink),.1em .12em 0 var(--ink);opacity:0}
@@ -280,7 +283,26 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
 .found li{list-style:none}
 .found li::before{content:"■ ";color:var(--cyan)}
 .found .next{color:var(--muted)}
-.share{font-size:.72em;color:var(--white);max-width:19em;-webkit-user-select:text;user-select:text;
+/* 今日のくらべっこ: one wide button on home (above the game cards), and its result lines.
+   44px tall in px so fitScreen never shrinks the touch area */
+.daily{display:flex;align-items:center;gap:.6em;box-sizing:border-box;width:min(18.5em,100%);min-height:44px;margin:0;
+  font:inherit;color:var(--white);text-align:left;background:var(--panel);border:.14em solid var(--yellow);border-radius:.5em;
+  padding:.3em .55em;cursor:pointer;box-shadow:0 .2em 0 var(--ink);transition:transform .06s}
+.daily:active{transform:translateY(.15em)}
+.daily:focus-visible{outline:.15em solid var(--white);outline-offset:.15em}
+.daily canvas{flex:none;width:1.5em;height:auto}
+.daily .dtx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.daily .dtx b{font-weight:400;font-size:.95em;white-space:nowrap}
+.daily .dtx small{font-size:.66em;color:var(--muted)}
+.daily .dst{flex:none;font-size:.8em;white-space:nowrap}
+.daily .dst.todo{background:var(--yellow);color:var(--ink);padding:.2em .6em;border-radius:.4em;box-shadow:0 .15em 0 var(--yellow-deep)}
+.daily .dst.done{color:var(--yellow)}
+.marks{font-size:1.2em;letter-spacing:.06em;color:var(--yellow);line-height:1.2;text-shadow:.08em .08em 0 var(--ink)}
+.snote{font-size:.7em;color:var(--muted);margin-top:-.3em}
+#over .marks{margin-top:-.3em}
+#over .marks + .lbl{margin-top:-.4em}
+#hint .dmode{display:block;margin-top:.6em;color:var(--yellow)}
+.share{font-size:.72em;color:var(--white);max-width:19em;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;
   background:var(--panel);border:.12em solid rgba(169,184,238,.4);border-radius:.5em;padding:.5em .7em;line-height:1.5}
 
 /* ---------- 図鑑 ---------- */
@@ -356,6 +378,11 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
         <canvas id="heroR" class="pix chr" aria-hidden="true"></canvas>
       </div>
       <p class="tag">遊んでわかる！科学の<b>「なぜ？」</b></p>
+      <button id="dailyBtn" class="daily" type="button" hidden>
+        <canvas id="dailyIc" class="pix" aria-hidden="true"></canvas>
+        <span class="dtx"><b id="dailyTitle">今日のくらべっこ</b><small id="dailySub">みんな同じ10問・毎日かわる</small></span>
+        <span class="dst" id="dailyStat"></span>
+      </button>
       <div class="carwrap">
         <button class="arrow prev" id="prevBtn" type="button" aria-label="前のゲーム">◀</button>
         <div class="carousel" id="cards" aria-label="ゲームをえらぶ（横にスワイプ）"></div>
@@ -424,12 +451,15 @@ body{background:var(--space);color:var(--white);font-family:var(--f-pixel);overf
       <p class="lbl" id="scoreLbl"></p>
       <p class="big" id="overScore">0</p>
       <p class="rec" id="rec"></p>
+      <p class="marks" id="dailyMarks" role="img" hidden></p>
+      <p class="lbl" id="dailyNote" hidden></p>
       <div class="found" id="foundBox"></div>
       <button id="againBtn" class="btn primary" type="button">もう一度</button>
       <div class="row">
         <button id="shareBtn" class="btn" type="button">結果を共有</button>
         <button id="homeBtn" class="btn" type="button">ホーム</button>
       </div>
+      <p class="snote" id="shareNote" hidden>おうちの人といっしょに送ってね</p>
       <p id="shareText" class="share" hidden></p>
       <a id="ytOver" class="btn yt" data-place="result" href="https://www.youtube.com/@The_PixelScience?sub_confirmation=1" target="_blank" rel="noopener"><span class="tri" aria-hidden="true">&#x25B6;&#xFE0E;</span>この続きは動画で</a>
       <a id="ppOver" class="ppl" href="https://pocopal.net/?utm_source=pixelscience_games&amp;utm_medium=referral&amp;utm_campaign=result" target="_blank" rel="noopener"><span class="ph">おうちの方へ</span><span class="pt">子どもの「なぜ？」を親どうしで聞き合える pocopal</span></a>
@@ -499,6 +529,12 @@ try {
       for (const [k, n] of Object.entries(s.hmiss)) if (typeof n === 'number' && isFinite(n) && n >= 0) SAVE.hmiss[k] = Math.floor(n);
     }
     if (typeof s.homeIdx === 'number' && isFinite(s.homeIdx)) SAVE.homeIdx = s.homeIdx|0;   // last game shown on home
+    // 今日のくらべっこ: only the last day played, its first run's ■□ ('1' = right) and score, and how many days in all
+    const d = s.daily;
+    if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)
+        && typeof d.marks === 'string' && /^[01]{10}$/.test(d.marks))
+      SAVE.daily = {date:d.date, marks:d.marks, score:d.marks.split('1').length-1,
+        days: typeof d.days === 'number' && isFinite(d.days) && d.days >= 1 ? Math.floor(d.days) : 1};
   }
 } catch (e) {}
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
@@ -1871,6 +1907,82 @@ const RANK_ITEMS = [
   {c:'size', n:'太陽', v:1392000, d:'直径 約139万km', b:'太陽の直径は地球の約109倍。'},
 ];
 
+/* ---------- 今日のくらべっこ: the same 10 questions for everyone, decided by the date in Japan ----------
+   DAILY-CORE-START (pure code: a tool can load RANK_ITEMS + this block to print the question table) */
+// No.1 = the day this mode is first published (G3). PROVISIONAL for the G2 trial build (2026-12-07):
+// replace it with the push day at G3. Days before No.1 hide the entry. Changing it moves every day's questions.
+const DAILY_NO1 = '2026-12-07';
+// RANK_ITEMS may only grow at the END once published; raise the item count here from a cycle that has not
+// started yet, so the questions of days already decided never change
+const DAILY_POOL = [{fromCycle:0, items:49}];
+// 10 questions a day. The first 13 days use all 127 pairs once (no repeats); after that a pair comes back about every
+// 13 days, never sooner than DAILY_GAP days. (A gap of 12 would make the days repeat almost exactly every 13 days.)
+// a "hard" pair (values less than 4 times apart, as in くらべてランキング) is used at most DAILY_HARD_MAX times a day
+const DAILY_N = 10, DAILY_GAP = 6, DAILY_HARD_MAX = 5;
+const DAY_MS = 864e5, JST_MS = 9*36e5;
+const jstDay = ms => Math.floor((ms + JST_MS)/DAY_MS);                 // day number in Japan time, whatever the phone's zone
+const dayStr = d => new Date(d*DAY_MS).toISOString().slice(0,10);
+const strDay = s => Math.floor(Date.parse(s+'T00:00:00Z')/DAY_MS);
+function fnv1a(str){ let h = 0x811c9dc5; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h>>>0; }
+function mulberry32(a){ return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1 | a); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; }; }
+// every same-kind pair (127 with 49 items), shuffled by the cycle number; the same random numbers set left / right
+function dailyCycle(k){
+  let n = 0; for (const p of DAILY_POOL) if (k >= p.fromCycle) n = Math.min(p.items, RANK_ITEMS.length);
+  const pairs = [];
+  for (let a=0;a<n;a++) for (let b=a+1;b<n;b++) if (RANK_ITEMS[a].c===RANK_ITEMS[b].c) pairs.push([a,b]);
+  const r = mulberry32(fnv1a('kurabe-'+k));
+  for (let i=pairs.length-1;i>0;i--){ const j = (r()*(i+1))|0; [pairs[i],pairs[j]] = [pairs[j],pairs[i]]; }
+  return pairs.map(p => r()<.5 ? p : [p[1],p[0]]);
+}
+const pairKey = p => Math.min(p[0],p[1])+','+Math.max(p[0],p[1]);
+const pairRatio = p => { const x = RANK_ITEMS[p[0]].v, y = RANK_ITEMS[p[1]].v; return Math.max(x,y)/Math.min(x,y); };
+// questions of day index d (0 = No.1). Days are dealt in order from No.1: take the cycle's pairs in turn;
+// a pair seen less than DAILY_GAP days ago (or already today) waits for a later day of its cycle.
+// Each day is then sorted from the easiest (biggest difference) to the hardest.
+const dailyState = {day:0, cycle:0, rest:null, last:new Map(), days:[], forced:0};
+function dailySet(d){
+  const st = dailyState;
+  if (!st.rest) st.rest = dailyCycle(0);
+  while (st.days.length <= d){
+    const today = [];
+    while (today.length < DAILY_N){
+      if (!st.rest.length) st.rest = dailyCycle(++st.cycle);
+      const nHard = today.filter(p => pairRatio(p) < 4).length;
+      const fits = p => nHard < DAILY_HARD_MAX || pairRatio(p) >= 4;
+      const free = p => { const l = st.last.get(pairKey(p)); return (l==null || st.day - l >= DAILY_GAP) && fits(p); };
+      let i = st.rest.findIndex(free);
+      if (i < 0){   // nothing left in this cycle that may be used now (rare): open the next cycle early
+        st.forced++;
+        st.rest = st.rest.concat(dailyCycle(++st.cycle));
+        i = st.rest.findIndex(free);
+        if (i < 0) i = st.rest.findIndex(p => st.last.get(pairKey(p)) !== st.day && fits(p));   // never twice in one day
+      }
+      const p = st.rest.splice(i,1)[0];
+      st.last.set(pairKey(p), st.day); today.push(p);
+    }
+    st.days.push(today.map((p,i) => [p,i]).sort((x,y) => pairRatio(y[0]) - pairRatio(x[0]) || x[1]-y[1]).map(x => x[0]));
+    st.day++;
+  }
+  return st.days[d];
+}
+/* DAILY-CORE-END */
+// trial only: on this computer (localhost) ?debugDate=2026-12-21 or ?debugDate=2026-12-21T23:59:30 (Japan time) moves the clock.
+// The public site ignores it.
+const DEBUG_MS = (() => { try {
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return 0;
+  const m = (new URLSearchParams(location.search).get('debugDate') || '').match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m) return 0;
+  const nowJ = Date.now() + JST_MS;
+  const tod = m[2] ? ((+m[2]*60 + +m[3])*60 + +(m[4]||0))*1000 : nowJ % DAY_MS;
+  return strDay(m[1])*DAY_MS + tod - nowJ;
+} catch(e){ return 0; } })();
+function dailyToday(){
+  const d = jstDay(Date.now() + DEBUG_MS), date = dayStr(d), no = d - strDay(DAILY_NO1) + 1;
+  return {no, date, md:`${+date.slice(5,7)}/${+date.slice(8,10)}`};
+}
+const dailyRecord = date => SAVE.daily && SAVE.daily.date===date ? SAVE.daily : null;
+const marksText = m => [...m].map(c => c==='1' ? '■' : '□').join('');
+
 const Rank = {
   id:'rank', short:'ランキング', title:'くらべてランキング', cat:'ランキング', sub:'速さ・深さ・寿命…8種類の2択でタップ', icon:TROPHY,
   steer:false, scoreLabel:'せいかい数', fmt: s => `${Math.floor(s)} もん`,
@@ -1879,14 +1991,16 @@ const Rank = {
     easy:   {t0:7,   tmin:7,   dec:0},
     normal: {t0:5,   tmin:2.8, dec:.12},
     hard:   {t0:3.6, tmin:2,   dec:.1},
+    daily:  {t0:7,   tmin:7,   dec:0},   // 今日のくらべっこ: 7 s for everyone
   },
   facts: RANK_ITEMS.map(it => ({k:it.d, t:it.n, b:it.b})),
   lockHint: i => `「${RANK_CATS[RANK_ITEMS[i].c].label}くらべ」で正解すると見つかる`,
-  reasons: {miss:['MISS!','ハートがなくなった']},
+  reasons: {miss:['MISS!','ハートがなくなった'], daily_first:['FINISH!','今日の10問おわり'], daily_practice:['FINISH!','れんしゅうおわり']},
   share: s => `「くらべてランキング」で ${Math.floor(s)} 問正解！`,
 
+  // S.daily (今日のくらべっこ): the day's 10 fixed pairs, no hearts, always 10 questions
   start(){
-    Object.assign(S, {hearts:3, phase:'ask', qt:0, qmax:1, lastKey:'', showT:0, streak:0});
+    Object.assign(S, {hearts:3, phase:'ask', qt:0, qmax:1, lastKey:'', showT:0, streak:0, qi:0, marks:''});
     layer.innerHTML = '<div class="rq"></div><div class="rcards">'
       + [0,1].map(s => `<div class="rcard"><canvas class="pix"></canvas><b></b><span class="v"></span></div>`).join('<div class="vs">VS</div>')
       + '</div><div class="rres"></div>';
@@ -1895,7 +2009,8 @@ const Rank = {
   next(){
     const P = this.tune[S.diff];
     let a, b, key;
-    do {
+    if (S.daily){ [a, b] = S.daily.set[S.qi]; S.qi++; key = ''; }
+    else do {
       const c = pick(Object.keys(RANK_CATS));
       const pool = RANK_ITEMS.map((_,i)=>i).filter(i => RANK_ITEMS[i].c===c);
       a = pick(pool); do { b = pick(pool); } while (b===a);
@@ -1926,7 +2041,14 @@ const Rank = {
       else if (S.qt<=0) this.answer(-1);
     } else {
       S.showT -= dt;
-      if (S.showT<=0){ if (S.hearts<=0) die('miss', W/2, H/2, null, true); else this.next(); }
+      if (S.showT<=0){
+        if (S.daily){
+          // the day's record is the first run that reaches the end (a run started before midnight keeps its own day)
+          if (S.qi >= DAILY_N) die(!SAVE.daily || SAVE.daily.date < S.daily.date ? 'daily_first' : 'daily_practice', W/2, H/2, sfx.level, true);
+          else this.next();
+        }
+        else if (S.hearts<=0) die('miss', W/2, H/2, null, true); else this.next();
+      }
     }
   },
   answer(side){
@@ -1938,6 +2060,7 @@ const Rank = {
       if (s===side) el.classList.add('picked');
     });
     const r = layer.querySelector('.rres');
+    if (S.daily) S.marks += ok ? '1' : '0';
     if (ok){
       S.score++; sfx.make(); r.className = 'rres ok'; r.textContent = 'せいかい！';
       burst(side===0 ? W*.27 : W*.73, H*.48, 18, ['#5ee05e','#ffd23a','#f4f8ff'], 55, .6);
@@ -1947,9 +2070,10 @@ const Rank = {
       else if (S.streak>=5 && hiddenRoll('owl', 1, 1)) later(600, () => findHidden('owl'));
       else if (!S.foundRun.includes(wi)) discover(wi); else if (!S.foundRun.includes(li)) discover(li);
       if (S.streak===5 || S.streak===10 || (S.streak>10 && S.streak%10===0)) toast(`${S.streak}問れんぞく正解！`);
-      if (S.score===10) later(1200, () => toast('レベルアップ', 'ここから、むずかしい問題がふえる'));
+      if (S.score===10 && !S.daily) later(1200, () => toast('レベルアップ', 'ここから、むずかしい問題がふえる'));
     } else {
-      S.hearts--; S.shake = 3; sfx.wrong(); r.className = 'rres ng'; S.streak = 0;
+      if (!S.daily) S.hearts--;
+      S.shake = 3; sfx.wrong(); r.className = 'rres ng'; S.streak = 0;
       r.textContent = side<0 ? '時間切れ' : 'ざんねん…';
     }
   },
@@ -1967,8 +2091,10 @@ const Rank = {
   },
   hud(){
     const frac = S.phase==='ask' ? S.qt/S.qmax : 0;
-    return {main:`${S.score} もん`, chip:`${RANK_CATS[RANK_ITEMS[S.pair[0]].c].label}くらべ${S.streak>=2 ? `・${S.streak}れんぞく` : ''}`, label:'時間', pct:frac*100, kind:'', warn:S.phase==='ask' && frac<.3,
-      hearts:S.hearts, maxHearts:3};
+    const label = RANK_CATS[RANK_ITEMS[S.pair[0]].c].label;
+    return {main:`${S.score} もん`, chip: S.daily ? `${S.qi}/${DAILY_N}問め・${label}くらべ` : `${label}くらべ${S.streak>=2 ? `・${S.streak}れんぞく` : ''}`,
+      label:'時間', pct:frac*100, kind:'', warn:S.phase==='ask' && frac<.3,
+      hearts: S.daily ? null : S.hearts, maxHearts:3};
   },
 };
 
@@ -2153,11 +2279,12 @@ function fitScreen(el){
 }
 const fitHome = () => fitScreen($('#home'));
 
-function startGame(id){
+// daily: 今日のくらべっこ (くらべてランキング with the day's fixed 10 questions; difficulty 'daily', no best record)
+function startGame(id, daily=null){
   audioOn(); sfx.start();
   GAME = GBY[id];
   // ready: the game waits on its instructions until the player touches the screen
-  S = {t:0, ready:true, diff:gsave(id).diff, hiddenRun:[], dead:false, deadT:0, overShown:false, reason:'', parts:[], shake:0, foundRun:[], score:0, x:W/2, tx:W/2};
+  S = {t:0, ready:true, diff: daily ? 'daily' : gsave(id).diff, daily, hiddenRun:[], dead:false, deadT:0, overShown:false, reason:'', parts:[], shake:0, foundRun:[], score:0, x:W/2, tx:W/2};
   layer.textContent = ''; layer.hidden = true; input.taps.length = 0;
   music.play('home');
   planHidden(id);
@@ -2165,7 +2292,15 @@ function startGame(id){
   mode = 'play'; paused = false; drag = null; input.hold = false; lastHud = ''; lastHearts = null;
   show(null); $('#hud').hidden = false;
   $('#fact').classList.remove('show');
+  $('#fact').classList.toggle('low', !!daily);
   const hint = $('#hint');
+  if (daily){
+    const first = !SAVE.daily || SAVE.daily.date < daily.date;
+    hint.innerHTML = `<span class="how">今日のくらべっこ No.${daily.no}（${daily.md}）</span>みんな同じ10問。1問7秒<br>まちがえても10問までつづく<br>合うほうをタップ<br>（左半分・右半分どこでもOK）`
+      + `<span class="dmode">${first ? '最初の1回が、今日の記録になる' : 'れんしゅう（今日の記録はかわらない）'}</span><span class="tap">▶ タッチしてスタート</span>`;
+    hint.hidden = false;
+    return;
+  }
   const diffBtns = DIFFS.map(d => `<button type="button" class="dbtn ${d}" data-d="${d}" aria-pressed="${d===S.diff}">${DIFF_LABEL[d]}</button>`).join('');
   hint.innerHTML = `<span class="how">あそびかた</span>${GAME.hint}<span class="diffs" role="group" aria-label="むずかしさ">${diffBtns}</span><span class="tap">▶ タッチしてスタート</span>`;
   hint.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
@@ -2180,6 +2315,13 @@ function beginRun(){
   track('game_start', {game_id:GAME.id, difficulty:S.diff});
   music.play('play');
 }
+// 今日のくらべっこ: the questions are fixed when the run starts, so a run that crosses midnight keeps its day
+function startDaily(){
+  const t = dailyToday();
+  if (t.no < 1) return;
+  startGame('rank', {...t, set:dailySet(t.no-1)});
+}
+const restartRun = () => { if (S && S.daily) startDaily(); else startGame(GAME.id); };
 
 const hud = {main:$('#hudMain'), chip:$('#hudChip'), gauge:$('#gauge'), label:$('#gLabel'), bar:$('#gBar'), big:$('#bigTime'), plus:$('#bigPlus'), alert:$('#alert'), hearts:$('#hearts')};
 let lastHearts = null;
@@ -2234,17 +2376,42 @@ function updateHud(){
 function showOver(){
   mode = 'over'; music.stop();
   $('#hud').hidden = true; $('#hint').hidden = true; hideBig(); layer.hidden = true;
-  const sv = gsave(GAME.id), sc = S.score, isNew = sc > sv.bests[S.diff];
+  const D = S.daily, sv = gsave(GAME.id), sc = S.score;
+  // 今日のくらべっこ never touches the difficulty bests; only the day's first finished run is kept
+  const isNew = !D && sc > sv.bests[S.diff];
   if (isNew){ sv.bests[S.diff] = sc; persist(); if (S.reason!=='clear') setTimeout(sfx.rec, 250); }
+  if (D && S.reason==='daily_first'){
+    SAVE.daily = {date:D.date, marks:S.marks, score:sc, days:(SAVE.daily ? SAVE.daily.days : 0) + 1}; persist();
+    setTimeout(sfx.rec, 250);
+  }
   track('game_over', {...runInfo(), reason:S.reason, new_record:isNew, facts_found:S.foundRun.length});
   const [en, ja] = GAME.reasons[S.reason];
-  const r = $('#reason'); r.textContent = en; r.className = 'reason' + (S.reason==='clear' ? ' good' : '');
+  const r = $('#reason'); r.textContent = en; r.className = 'reason' + (S.reason==='clear' || D ? ' good' : '');
   $('#reasonJa').textContent = ja;
-  $('#scoreLbl').textContent = `${GAME.scoreLabel}（${DIFF_LABEL[S.diff]}）`;
-  $('#overScore').textContent = GAME.fmt(sc);
-  const rec = $('#rec');
-  rec.className = 'rec' + (isNew ? ' new' : '');
-  rec.textContent = isNew ? 'NEW RECORD!' : `${DIFF_LABEL[S.diff]}のベスト ${GAME.fmt(sv.bests[S.diff])}`;
+  $('#reasonJa').hidden = !!D;   // 今日のくらべっこ: the lines below say it, and a short phone needs the room
+  const rec = $('#rec'), dm = $('#dailyMarks'), dn = $('#dailyNote');
+  const rc = D && dailyRecord(D.date);   // the day's record (a practice run shows the first run's ■□, not its own)
+  dm.hidden = dn.hidden = !rc;
+  $('#shareBtn').hidden = !!D && !rc;
+  $('#shareNote').hidden = !rc;
+  $('#againBtn').textContent = D ? 'れんしゅうする' : 'もう一度';
+  if (D){
+    $('#scoreLbl').textContent = `今日のくらべっこ No.${D.no}（${D.md}）`;
+    $('#overScore').textContent = `${sc}/${DAILY_N}`;
+    const first = S.reason==='daily_first';
+    rec.className = 'rec' + (first ? ' new' : '');
+    rec.textContent = first ? '今日の記録' : rc ? `れんしゅう（今日の記録は ${rc.score}/${DAILY_N}）` : 'れんしゅう';
+    if (rc){
+      dm.textContent = marksText(rc.marks);
+      dm.setAttribute('aria-label', `${DAILY_N}問中 ${rc.score}問 正解`);
+      dn.textContent = `のべ ${rc.days}日・明日の問題は 0時に出ます`;
+    }
+  } else {
+    $('#scoreLbl').textContent = `${GAME.scoreLabel}（${DIFF_LABEL[S.diff]}）`;
+    $('#overScore').textContent = GAME.fmt(sc);
+    rec.className = 'rec' + (isNew ? ' new' : '');
+    rec.textContent = isNew ? 'NEW RECORD!' : `${DIFF_LABEL[S.diff]}のベスト ${GAME.fmt(sv.bests[S.diff])}`;
+  }
   const box = $('#foundBox'); box.textContent = '';
   const h = document.createElement('h3');
   if (S.foundRun.length){
@@ -2327,7 +2494,29 @@ function refreshHome(){
   const found = GAMES.reduce((s,g)=>s+gsave(g.id).found.length, 0) + hiddenFound().length;
   $('#dexCount').textContent = `${found}/${TOTAL_FACTS + HIDDEN.length}`;
   $('#muteBtn').textContent = SAVE.mute ? '音 OFF' : '音 ON';
+  refreshDaily();
 }
+// the 今日のくらべっこ entry: today's number, and "今日 8/10" once today's record exists; no streaks, only the total days
+let dailyShown = '';
+function refreshDaily(){
+  const t = dailyToday(), rc = dailyRecord(t.date), btn = $('#dailyBtn');
+  const key = t.no + '|' + (rc ? rc.score : '') + '|' + (SAVE.daily ? SAVE.daily.days : 0);
+  if (key === dailyShown) return;
+  dailyShown = key;
+  btn.hidden = t.no < 1;
+  $('#dailyTitle').textContent = `今日のくらべっこ No.${t.no}`;
+  $('#dailySub').textContent = SAVE.daily ? `毎日かわる10問・のべ ${SAVE.daily.days}日` : 'みんな同じ10問・毎日かわる';
+  const st = $('#dailyStat');
+  st.className = 'dst ' + (rc ? 'done' : 'todo');
+  st.textContent = rc ? `今日 ${rc.score}/${DAILY_N}` : `${DAILY_N}問`;
+  btn.setAttribute('aria-label', `今日のくらべっこ No.${t.no}、` + (rc ? `今日の記録 ${rc.score}/${DAILY_N}` : `${DAILY_N}問`));
+  if (mode === 'home') fitHome();
+}
+{
+  const c = $('#dailyIc'); c.width = TROPHY.width; c.height = TROPHY.height; c.getContext('2d').drawImage(TROPHY, 0, 0);
+}
+$('#dailyBtn').addEventListener('click', startDaily);
+setInterval(() => { if (mode === 'home' && !document.hidden) refreshDaily(); }, 30000);   // home left open over midnight
 
 /* ---------- 図鑑 ---------- */
 let dexId = 'rocket';
@@ -2381,7 +2570,7 @@ function renderDex(){
 }
 
 /* ---------- buttons ---------- */
-$('#againBtn').addEventListener('click', () => startGame(GAME.id));
+$('#againBtn').addEventListener('click', restartRun);
 $('#homeBtn').addEventListener('click', () => { audioOn(); sfx.click(); goHome(); });
 $('#dexBtn').addEventListener('click', () => { audioOn(); sfx.click(); mode='dex'; renderDex(); show('dex');
   track('dex_open', {found_total: GAMES.reduce((s,g)=>s+gsave(g.id).found.length, 0)}); });
@@ -2414,29 +2603,36 @@ function goHome(){
 }
 $('#pauseBtn').addEventListener('click', pauseGame);
 $('#resumeBtn').addEventListener('click', () => { audioOn(); sfx.click(); paused = false; show(null); last = performance.now(); });
-$('#retryBtn').addEventListener('click', () => startGame(GAME.id));
+$('#retryBtn').addEventListener('click', restartRun);
 $('#quitBtn').addEventListener('click', () => { sfx.click(); goHome(); });
 // share: the phone's own share sheet (LINE, X, Instagram…) with the game's link; copy as a fallback
 const SHARE_URL = 'https://pixelscience-games.github.io/?utm_source=share&utm_medium=social&utm_campaign=result';   // utm: counted as source "share" in GA4
+// 今日のくらべっこ: only the number, the date and the day's first-run ■□ (no answers, no names, no hashtag)
+const DAILY_SHARE_URL = 'https://pixelscience-games.github.io/?utm_source=share&utm_medium=social&utm_campaign=daily';
 $('#shareBtn').addEventListener('click', async () => {
-  const sv = gsave(GAME.id);
-  const text = `PixelScience Games【${DIFF_LABEL[S.diff]}】${GAME.share(S.score)} なぜ？図鑑 ${sv.found.length}/${GAME.facts.length} #PixelScience`;
+  const sv = gsave(GAME.id), D = S.daily, rc = D && dailyRecord(D.date);
+  if (D && !rc) return;
+  const text = D ? `PixelScience 今日のくらべっこ No.${D.no}（${D.md}）\n${marksText(rc.marks)} ${rc.score}/${DAILY_N}`
+    : `PixelScience Games【${DIFF_LABEL[S.diff]}】${GAME.share(S.score)} なぜ？図鑑 ${sv.found.length}/${GAME.facts.length} #PixelScience`;
+  const url = D ? DAILY_SHARE_URL : SHARE_URL;
+  const extra = D ? {difficulty:'daily'} : {};
   const out = $('#shareText');
   const done = msg => { $('#shareBtn').textContent = msg; };
   if (navigator.share){
     try {
-      await navigator.share({title:'PixelScience Games', text, url:SHARE_URL});
-      track('share', {game_id:GAME.id, method:'share_sheet'}); done('共有しました'); return;
+      await navigator.share({title:'PixelScience Games', text, url});
+      track('share', {game_id:GAME.id, method:'share_sheet', ...extra}); done('共有しました'); return;
     } catch(e){ if (e && e.name === 'AbortError') return; }   // closed the sheet: nothing to do
   }
-  const full = `${text}\n${SHARE_URL}`;
+  const full = `${text}\n${url}`;
   out.textContent = full; out.hidden = false;
+  out.style.whiteSpace = D ? 'pre-line' : '';   // the ■□ line stays on its own line
   const ov = $('#over'); fitScreen(ov);
   // the copy text can make the longest result too tall even at the smallest size: the screen then scrolls (pan-y),
   // and we bring the text and the links under it into view so every button stays within reach
   if (ov.scrollHeight > ov.clientHeight + 1)
     ov.scrollTo({top: ov.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-  try { await navigator.clipboard.writeText(full); done('コピーしました'); track('share', {game_id:GAME.id, method:'copy'}); }
+  try { await navigator.clipboard.writeText(full); done('コピーしました'); track('share', {game_id:GAME.id, method:'copy', ...extra}); }
   catch(e){ done('下の文を長押しでコピー'); }
 });
 
@@ -2529,6 +2725,7 @@ addEventListener('keyup', e => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseGame();
+  else if (mode === 'home') refreshDaily();   // back on a new day: show the new day's entry
 });
 addEventListener('resize', layout);
 
