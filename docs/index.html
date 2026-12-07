@@ -1909,8 +1909,8 @@ const RANK_ITEMS = [
 
 /* ---------- 今日のくらべっこ: the same 10 questions for everyone, decided by the date in Japan ----------
    DAILY-CORE-START (pure code: a tool can load RANK_ITEMS + this block to print the question table) */
-// No.1 = the day this mode is first published (G3). PROVISIONAL for the G2 trial build (2026-12-07):
-// replace it with the push day at G3. Days before No.1 hide the entry. Changing it moves every day's questions.
+// No.1 = the day this mode was first published (G3, 2026-12-07). Do not change it: it decides every day's questions.
+// Days before No.1 hide the entry.
 const DAILY_NO1 = '2026-12-07';
 // RANK_ITEMS may only grow at the END once published; raise the item count here from a cycle that has not
 // started yet, so the questions of days already decided never change
